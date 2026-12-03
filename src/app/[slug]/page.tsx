@@ -28,8 +28,13 @@ function getCurrentDateString() {
 }
 
 export function generateStaticParams() {
+  const today = getCurrentDateString();
   return Object.keys(SEO_KEYWORDS_MAP)
-    .filter((key) => key !== "home")
+    .filter((key) => {
+      if (key === "home") return false;
+      const item = SEO_KEYWORDS_MAP[key];
+      return !item?.publishDate || item.publishDate <= today;
+    })
     .map((slug) => ({
       slug,
     }));

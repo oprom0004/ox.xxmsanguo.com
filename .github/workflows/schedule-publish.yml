@@ -1,13 +1,14 @@
-name: Daily Trigger for Cloudflare Pages
+name: Scheduled Publish (Tue & Fri)
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Every day at 8:00 AM Beijing Time (0:00 UTC)
-  workflow_dispatch: # Allow manual trigger
+    # 08:15 Beijing Time (00:15 UTC) every Tuesday and Friday
+    - cron: '15 0 * * 2,5'
+  workflow_dispatch:
 
 permissions:
-  contents: write  # Need write permission to push commit
-  issues: write    # Need write permission for posting comments
+  contents: write
+  issues: write
 
 jobs:
   trigger-rebuild:
@@ -21,15 +22,36 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
           cache: 'npm'
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Update daily build timestamp
+      - name: Check remaining content runway (< 14 days alert)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Get current Beijing time (UTC+8)
+          node -e '
+            const fs = require("fs");
+            const txt = fs.readFileSync("src/seoData.ts", "utf8");
+            const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date());
+            const future = [...txt.matchAll(/publishDate["\x27]?\s*:\s*["\x27](202\d-\d\d-\d\d)["\x27]/g)]
+              .map(m => m[1])
+              .filter(d => d > today)
+              .sort();
+            const remaining = future.length;
+            const lastDate = remaining ? future[remaining - 1] : "none";
+            const daysLeft = remaining ? Math.ceil((new Date(lastDate) - new Date(today)) / 86400000) : 0;
+            console.log(`Runway: remaining=${remaining}, lastDate=${lastDate}, daysLeft=${daysLeft}`);
+            fs.writeFileSync(".runway-status.json", JSON.stringify({ today, remaining, lastDate, daysLeft }));
+          '
+          DAYS_LEFT=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(".runway-status.json","utf8")).daysLeft)')
+          REMAINING=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(".runway-status.json","utf8")).remaining)')
+          if [ "$DAYS_LEFT" -lt 14 ] || [ "$REMAINING" -lt 4 ]; then
+            gh issue create --title "[内容存量预警] ox.xxmsanguo.com 剩余定时文章不足 14 天 (${REMAINING} 篇)" --body "ox.xxmsanguo.com 当前仅剩 ${REMAINING} 篇待发布文章（剩余 ${DAYS_LEFT} 天），请及时补充新一批周二/周五排期文章。" || true
+          fi
+          rm -f .runway-status.json
+
+      - name: Update build timestamp
+        run: |
           BUILD_DATE=$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S CST')
           echo "Last build: $BUILD_DATE" > last-build.txt
           echo "Build triggered by GitHub Actions scheduled workflow." >> last-build.txt
@@ -37,17 +59,10 @@ jobs:
       - name: Configure git
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Commit and push to trigger Cloudflare Pages rebuild
         run: |
           git add last-build.txt
-          # Only commit if there are changes (prevents empty commits)
-          git diff --staged --quiet || git commit -m "chore: daily rebuild trigger"
+          git diff --staged --quiet || git commit -m "chore(ox.xxmsanguo): scheduled Tue/Fri publish rebuild"
           git push origin main
-
-      - name: Post publish notification to Issue #1
-        env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/notify-publish.js
