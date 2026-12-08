@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchGatewayConfig, GatewayConfig } from '../lib/gateway-client';
+import { FALLBACK_DATA } from '../config/fallback-data';;
 import { useConfig } from '@/context/ConfigContext';
 import styles from './DownloadGateway.module.css';
 
@@ -44,7 +45,8 @@ export default function DownloadGateway({
 }: DownloadGatewayProps) {
     const { config: localConfig } = useConfig();
     const [internalIsOpen, setInternalIsOpen] = useState(false);
-    const [config, setConfig] = useState<GatewayConfig | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [config, setConfig] = useState<GatewayConfig>(FALLBACK_DATA);
     const [error, setError] = useState<string | null>(null);
     const [mounted, setMounted] = useState(false);
     const [isInternationalExpanded, setInternationalExpanded] = useState(false);
@@ -53,14 +55,13 @@ export default function DownloadGateway({
     const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
 
     const loadConfig = useCallback(async () => {
-        setError(null);
         try {
             const data = await fetchGatewayConfig();
             if (data && data.web && data.android) {
                 setConfig(data);
             }
         } catch (err) {
-            setError('推荐线路暂时无法加载');
+            console.warn('Background gateway refresh note:', err);
         }
     }, []);
 
@@ -81,7 +82,7 @@ export default function DownloadGateway({
         };
     }, [isOpen]);
 
-
+    
 
     const handleInternalOpen = () => {
         if (!isControlled) {
@@ -126,7 +127,7 @@ export default function DownloadGateway({
             <div className={styles.modal}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>查看访问入口</h3>
-
+                    
                 </div>
 
                 {config ? (
@@ -210,9 +211,7 @@ export default function DownloadGateway({
                             已有账号的用户可直接登录。
                         </div>
                     </>
-                ) : error ? (
-                    <button type="button" onClick={loadConfig}>{error}，点此重试</button>
-                ) : <p role="status">正在获取推荐线路…</p>}
+                ) : null}
 
                 <button className={styles.closeButton} onClick={handleClose}>
                     关闭窗口

@@ -1,5 +1,5 @@
 import { GATEWAY_CONFIG } from '../config/gateway.config';
-import type { GatewayConfig } from '../config/fallback-data';
+import { FALLBACK_DATA, GatewayConfig } from '../config/fallback-data';
 
 export type { GatewayConfig };
 
@@ -32,10 +32,18 @@ export async function fetchGatewayConfig(): Promise<GatewayConfig> {
     const { endpoints } = GATEWAY_CONFIG.gateway;
     const validEndpoints = (endpoints || []).filter(Boolean);
 
-    return Promise.any(validEndpoints.map(async url => {
-        const rawData = await fetchWithTimeout(url);
-        const config = window.location.hostname.includes('oyweb') ? (rawData.oyweb || rawData) : rawData;
-        if (!config?.android?.china || !config?.web?.china) throw new Error('Missing recommended route');
-        return config;
-    }));
+    if (validEndpoints.length === 0) {
+        return FALLBACK_DATA;
+    }
+
+    try {
+        const rawData = await Promise.any(
+            validEndpoints.map(url => fetchWithTimeout(url, 3000))
+        );
+        const siteConfig = (typeof window !== 'undefined' && window.location.hostname.includes('oyweb')) ? (rawData.oyweb || rawData) : rawData;
+        return siteConfig;
+    } catch (err) {
+        console.warn('All gateway endpoints failed or timed out. Using fallback data.');
+        return FALLBACK_DATA;
+    }
 }
