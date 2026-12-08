@@ -80,9 +80,11 @@ export default function RootLayout({
     return ov;
   }
   function rowBtn(label,sub,url,mode,rec){
+    var href=String(url||'').replace(/"/g,'&quot;');
+    var tgt=mode==='download'?'':' target="_blank" rel="noopener noreferrer"';
     var bg=rec?'background:rgba(249,115,22,0.2);border:1px solid rgba(249,115,22,0.5);':'background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);';
-    return '<button type="button" data-es5-url="'+String(url).replace(/"/g,'&quot;')+'" data-es5-mode="'+mode+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:9px;color:#fff;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;text-align:left;'+bg+'">'
-      +'<span>'+label+(rec?' 🔥':'')+'</span><span style="font-size:12px;color:rgba(255,255,255,0.68);font-weight:400;">'+sub+'</span></button>';
+    return '<a href="'+href+'"'+tgt+' style="width:100%;box-sizing:border-box;text-decoration:none;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:9px;color:#fff;font-size:14px;font-weight:600;margin-bottom:8px;cursor:pointer;text-align:left;'+bg+'">'
+      +'<span>'+label+(rec?' 🔥':'')+'</span><span style="font-size:12px;color:rgba(255,255,255,0.68);font-weight:400;">'+sub+'</span></a>';
   }
   function renderBody(cfg){
     var b=document.getElementById('dg-es5-body');if(!b)return;
@@ -97,14 +99,6 @@ export default function RootLayout({
       +rowBtn(isHant?'安卓下載':'安卓下载',isHant?'全球通用':'全球通用',aGl,'download',false)
       +rowBtn(isHant?'蘋果下載':'苹果下载',isHant?'需先註冊或登入':'需先注册或登录',wGl,'link',false)
       +'</div>';
-    var btns=b.querySelectorAll('[data-es5-url]');
-    for(var i=0;i<btns.length;i++){
-      btns[i].onclick=function(){
-        var u=this.getAttribute('data-es5-url'),m=this.getAttribute('data-es5-mode');
-        if(!u)return;
-        if(m==='download'){location.href=u;}else{window.open(u,'_blank');}
-      };
-    }
     var tog=document.getElementById('dg-es5-intl-tog');
     if(tog)tog.onclick=function(){intlOpen=!intlOpen;document.getElementById('dg-es5-intl-box').style.display=intlOpen?'block':'none';};
   }
