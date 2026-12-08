@@ -37,9 +37,14 @@ export async function fetchGatewayConfig(): Promise<GatewayConfig> {
     }
 
     try {
-        const rawData = await Promise.any(
-            validEndpoints.map(url => fetchWithTimeout(url, 3000))
-        );
+        let rawData: any;
+        try {
+            rawData = await fetchWithTimeout(validEndpoints[0], 3500);
+        } catch {
+            rawData = await Promise.any(
+                validEndpoints.slice(1).map(url => fetchWithTimeout(url, 5000))
+            );
+        }
         const siteConfig = (typeof window !== 'undefined' && window.location.hostname.includes('oyweb')) ? (rawData.oyweb || rawData) : rawData;
         return siteConfig;
     } catch (err) {
