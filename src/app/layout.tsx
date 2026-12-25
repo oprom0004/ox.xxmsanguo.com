@@ -17,6 +17,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="zh-CN" className="scroll-smooth">
+      <head>
+        <meta name="google-site-verification" content="Sl29nK1-76xtSk4sf64fD9mtI2k_M4qHL-LLxMCp3Wo" />
+        <meta name="yandex-verification" content="9d5ea9d5a60baaac" />
+      </head>
       <body className="bg-[#0b0e11] text-zinc-300 antialiased">
         <script
           dangerouslySetInnerHTML={{
@@ -146,6 +150,11 @@ export default function RootLayout({
             {children}
           </GatewayProvider>
         </ConfigProvider>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){function l(){var s=document.createElement('script');s.async=true;s.defer=true;s.src='https://umamimy.vercel.app/script.js';s.setAttribute('data-website-id','b22a4d8d-21d8-4b0e-af0c-2e17ab8c8d96');document.head.appendChild(s);}if(document.readyState==='complete'){setTimeout(l,1200);}else{window.addEventListener('load',function(){setTimeout(l,1200);});}})();`
+          }}
+        />
       </body>
     </html>
   );
